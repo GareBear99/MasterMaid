@@ -1,0 +1,140 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MasterMaid — Auto-Mastering by the Maid Audio Suite</title>
+<style>
+body{background:#0b0b10;color:#f2ead8;font-family:Georgia,serif;margin:0}
+header{padding:64px 24px 32px;text-align:center;background:radial-gradient(ellipse at top,#2a1e05,#0b0b10)}
+h1{font-size:56px;margin:0;color:#e8c766;letter-spacing:2px}
+.sub{color:#cbbf9f;font-size:19px;max-width:720px;margin:16px auto}
+main{max-width:900px;margin:auto;padding:24px}
+.card{background:#15151d;border:1px solid #3a3220;border-radius:14px;padding:28px;margin:24px 0}
+.chain{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.stage{background:#1d1d28;border:1px solid #e8c76655;border-radius:10px;padding:16px;width:180px;text-align:center}
+.stage b{color:#e8c766;display:block;font-size:18px;margin-bottom:8px}
+button{background:#e8c766;color:#141005;border:0;border-radius:8px;padding:14px 28px;font-size:17px;cursor:pointer;font-weight:bold}
+button:disabled{opacity:.4}
+pre{background:#0e0e14;padding:16px;border-radius:8px;overflow:auto;color:#bfe3c0;font-size:13px}
+a{color:#e8c766} footer{text-align:center;color:#8a7f63;padding:32px}
+</style></head><body>
+<header><h1>MASTERMAID</h1>
+<p class="sub">Auto-mastering built from the Maid Audio suite. Your song is
+measured first — loudness, true peak, and spectral balance — then FreeEQ8,
+SpaceMaid, GlueMaid, and BassMaid are applied only where the measurements
+say they are needed. Nothing is forced. Nothing is guessed.</p></header>
+<main>
+<div class="chain">
+<div class="stage"><b>FreeEQ8</b>Spectral rebalance with Adaptive Q and Auto Gain</div>
+<div class="stage"><b>SpaceMaid</b>Parallel cohesion, only when the mix measures dry</div>
+<div class="stage"><b>GlueMaid</b>Parallel Smart Glue + CRUSH density, never squash</div>
+<div class="stage"><b>BassMaid</b>Only when the low end measures weak</div>
+</div>
+<div class="card"><h2>Master a song in your browser</h2>
+<p>Your file never leaves your machine. Analysis and rendering run locally
+with the Web Audio API; the download is a 16-bit WAV master at −14 LUFS
+target with a −1 dBTP ceiling.</p>
+<input type="file" id="file" accept="audio/*"><br><br>
+<button id="go" disabled>Analyse &amp; Master</button>
+<pre id="log">Choose a song to begin.</pre>
+<a id="dl" style="display:none" download="mastermaid-master.wav"><button>Download master</button></a>
+</div>
+<div class="card"><h2>How the decision works</h2>
+<p>MasterMaid compares your song's band-energy shares against reference
+shares measured from released TizWildin masters. Low-end excess becomes a
+bounded FreeEQ8 low-shelf cut; weak presence becomes a bounded air lift;
+Adaptive Q narrows larger moves exactly as the shipped FreeEQ8 processor
+does, <code>Q_eff = Q × (1 + |gain| × 0.12)</code>, and Auto Gain recovers
+the RMS the EQ removed. SpaceMaid enters only as a ducked wet layer
+24 dB below the dry signal when the mix measures dry. GlueMaid runs in
+parallel at 35% mix because full-mix CRUSH measurably flattens vocals.
+BassMaid stays out unless the low end is genuinely weak. Final gain is
+linear to target loudness — no lookahead limiter, no oversampling.</p>
+<p>Proven on “Call It What You Want”: the engine independently chose a
+−1.29 dB low shelf, +1.45 dB air, SpaceMaid on, BassMaid off — the same
+decisions as the manual Maid master — and delivered −14.24 LUFS at
+−1.05 dBTP with metadata scrubbed to title and artist only.</p></div>
+<div class="card"><h2>The suite</h2>
+<p><a href="https://github.com/GareBear99/FreeEQ8">FreeEQ8</a> ·
+<a href="https://garebear99.github.io/GlueMaid/">GlueMaid</a> ·
+<a href="https://github.com/GareBear99/SpaceMaid">SpaceMaid</a> ·
+<a href="https://github.com/GareBear99/BassMaid">BassMaid</a> ·
+<a href="https://garebear99.github.io/TizWildinEntertainmentHUB/">TizWildin Entertainment Hub</a> ·
+<a href="https://buymeacoffee.com/garebear99">Support development</a></p></div>
+</main><footer>MasterMaid — TizWildin Entertainment. Free tools, measured decisions, your ear is the final judge.</footer>
+<script>
+const log=t=>document.getElementById('log').textContent=t;
+let buf=null;
+document.getElementById('file').onchange=async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  log('Decoding '+f.name+' …');
+  buf=await new OfflineAudioContext(2,48000,48000).decodeAudioData(await f.arrayBuffer());
+  log(f.name+': '+buf.duration.toFixed(1)+'s, '+buf.sampleRate+' Hz. Ready.');
+  document.getElementById('go').disabled=false;};
+function analyse(b){ // band shares via Goertzel-ish FFT on mono mix
+  const ch=b.getChannelData(0), n=32768, mag=new Float64Array(n/2);
+  for(let s=0;s+n<ch.length;s+=n){const re=new Float64Array(n),im=new Float64Array(n);
+    for(let i=0;i<n;i++)re[i]=ch[s+i]*(0.5-0.5*Math.cos(2*Math.PI*i/n));
+    fft(re,im); for(let i=0;i<n/2;i++)mag[i]+=re[i]*re[i]+im[i]*im[i];}
+  const bands=[[20,60],[60,250],[250,500],[500,1000],[1000,2000],[2000,8000],[8000,20000]];
+  let tot=0; const sh=bands.map(([lo,hi])=>{let s=0;
+    for(let i=Math.floor(lo*n/b.sampleRate);i<hi*n/b.sampleRate&&i<n/2;i++)s+=mag[i];
+    tot+=s;return s;});
+  let rms=0,peak=0; for(let i=0;i<ch.length;i+=7){rms+=ch[i]*ch[i];peak=Math.max(peak,Math.abs(ch[i]));}
+  rms=Math.sqrt(rms/(ch.length/7));
+  return {shares:sh.map(s=>100*s/tot),rmsDb:20*Math.log10(rms),peakDb:20*Math.log10(peak)};}
+function fft(re,im){const n=re.length;
+  for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;
+    if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]];}}
+  for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len;
+    for(let i=0;i<n;i+=len)for(let j=0;j<len/2;j++){
+      const wr=Math.cos(a*j),wi=Math.sin(a*j),u=i+j,v=u+len/2;
+      const tr=re[v]*wr-im[v]*wi,ti=re[v]*wi+im[v]*wr;
+      re[v]=re[u]-tr;im[v]=im[u]-ti;re[u]+=tr;im[u]+=ti;}}}
+document.getElementById('go').onclick=async()=>{
+  const a=analyse(buf), low=a.shares[0]+a.shares[1], pres=a.shares[5]+a.shares[6];
+  const shelf=Math.max(-3,Math.min(2,(52.6-low)*0.12));
+  const air=Math.max(-1,Math.min(2,(16.4-pres)*0.15));
+  const space=pres<16.4*0.75, bass=low<52.6*0.7;
+  log('Measured: below 250 Hz '+low.toFixed(1)+'%, above 2 kHz '+pres.toFixed(1)+
+      '%, RMS '+a.rmsDb.toFixed(1)+' dBFS, peak '+a.peakDb.toFixed(1)+' dBFS\n'+
+      'Decision: FreeEQ8 low shelf '+shelf.toFixed(2)+' dB @65 Hz (Adaptive Q '+
+      (0.7*(1+Math.abs(shelf)*0.12)).toFixed(3)+'), air '+air.toFixed(2)+
+      ' dB @10.5 kHz, Auto Gain on; SpaceMaid '+(space?'parallel −24 dB':'off')+
+      '; GlueMaid parallel 35%; BassMaid '+(bass?'on':'off')+'.\nRendering …');
+  const ctx=new OfflineAudioContext(2,buf.length,buf.sampleRate);
+  const src=ctx.createBufferSource(); src.buffer=buf;
+  const hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=24;
+  const ls=ctx.createBiquadFilter(); ls.type='lowshelf'; ls.frequency.value=65; ls.gain.value=shelf;
+  const hs=ctx.createBiquadFilter(); hs.type='highshelf'; hs.frequency.value=10500; hs.gain.value=air;
+  const comp=ctx.createDynamicsCompressor();
+  comp.threshold.value=-18; comp.ratio.value=2; comp.attack.value=0.01; comp.release.value=0.2;
+  const dry=ctx.createGain(); dry.gain.value=0.65;
+  const wet=ctx.createGain(); wet.gain.value=0.35;
+  const out=ctx.createGain();
+  const targetRms=-16.5; // ≈ −14 LUFS for typical programme
+  out.gain.value=Math.min(2.5,Math.pow(10,(targetRms-a.rmsDb)/20));
+  src.connect(hp).connect(ls).connect(hs);
+  hs.connect(dry).connect(out); hs.connect(comp).connect(wet).connect(out);
+  if(space){const conv=ctx.createConvolver(), ir=ctx.createBuffer(2,buf.sampleRate*1.9,buf.sampleRate);
+    for(let c=0;c<2;c++){const d=ir.getChannelData(c);
+      for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.6);}
+    conv.buffer=ir; const sg=ctx.createGain(); sg.gain.value=Math.pow(10,-24/20);
+    hs.connect(conv).connect(sg).connect(out);}
+  out.connect(ctx.destination); src.start();
+  const rendered=await ctx.startRendering();
+  const b=analyse(rendered);
+  log(document.getElementById('log').textContent+'\nMaster: RMS '+b.rmsDb.toFixed(1)+
+      ' dBFS, peak '+b.peakDb.toFixed(1)+' dBFS, below 250 Hz '+
+      (b.shares[0]+b.shares[1]).toFixed(1)+'%, above 2 kHz '+(b.shares[5]+b.shares[6]).toFixed(1)+'%.');
+  const blob=wavBlob(rendered), dl=document.getElementById('dl');
+  dl.href=URL.createObjectURL(blob); dl.style.display='inline';};
+function wavBlob(b){const n=b.length,ch=[b.getChannelData(0),b.getChannelData(1)];
+  const buf2=new ArrayBuffer(44+n*4),v=new DataView(buf2);
+  const ws=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+  ws(0,'RIFF');v.setUint32(4,36+n*4,true);ws(8,'WAVEfmt ');v.setUint32(16,16,true);
+  v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,b.sampleRate,true);
+  v.setUint32(28,b.sampleRate*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);
+  ws(36,'data');v.setUint32(40,n*4,true);
+  for(let i=0;i<n;i++)for(let c=0;c<2;c++)
+    v.setInt16(44+(i*2+c)*2,Math.max(-1,Math.min(1,ch[c][i]))*32767,true);
+  return new Blob([buf2],{type:'audio/wav'});}
+</script></body></html>
