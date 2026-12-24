@@ -6,7 +6,7 @@ Maid mastering chain proven on TizWildin masters:
   FreeEQ8  : spectral rebalance, Adaptive Q, Auto Gain (RMS compensation)
   SpaceMaid: wet-only parallel cohesion, only when the mix measures dry
   GlueMaid : parallel density, never full-mix squash
-  BassMaid : only when the low end measures weak, never by default
+  BassMaid : coming soon — not applied in this release
 Final: linear gain to target LUFS, true-peak ceiling, metadata scrubbed
 to title/artist only. No oversampling, no lookahead limiter.
 """
@@ -64,10 +64,9 @@ def decide(shares, lufs, target=-14.0):
     d["gluemaid"] = {"glue": 40, "smart": True, "crush": True,
         "mix_pct": 35 if gap > -2 else 20,
         "why":"parallel density; full-mix CRUSH flattens vocals (measured)"}
-    # BassMaid only when low end is genuinely weak.
-    d["bassmaid"] = {"enabled": bool(low < ref_low*0.7),
-        "why":"low end measures weak" if low < ref_low*0.7 else
-              "low end does not need reinforcement; excluded"}
+    # BassMaid integration is coming soon; never applied in this release.
+    d["bassmaid"] = {"enabled": False, "status": "coming_soon",
+        "why":"BassMaid integration is coming soon and is not applied yet"}
     d["final_gain_db"] = round(gap, 2)
     d["true_peak_ceiling_dbtp"] = -1.0
     return d

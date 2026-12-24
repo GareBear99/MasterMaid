@@ -2,12 +2,13 @@
 
 **Auto-mastering by the Maid Audio suite.** MasterMaid measures your song
 first — integrated loudness, true peak, and spectral band-energy shares —
-then applies FreeEQ8, SpaceMaid, GlueMaid, and BassMaid only where the
-measurements say they are needed. Nothing is forced and nothing is guessed:
+then applies FreeEQ8, SpaceMaid, and GlueMaid only where the
+measurements say they are needed. BassMaid integration is coming soon
+and is not applied in this release. Nothing is forced and nothing is guessed:
 every move is bounded, explained, and printed in the decision report.
 
-Website: `site/index.html` (GitHub Pages ready — master a song in your
-browser, your file never leaves your machine).
+Website: https://garebear99.github.io/MasterMaid/ — master a song in
+your browser; your file never leaves your machine.
 
 ## The chain
 
@@ -21,8 +22,9 @@ browser, your file never leaves your machine).
 3. **GlueMaid** — parallel Smart Glue + CRUSH at 35% mix. Full-mix CRUSH
    measurably flattens vocals; parallel keeps the character without the
    squash.
-4. **BassMaid** — only when the low end measures genuinely weak. A song
-   whose low end needs reduction never gets a bass enhancer.
+4. **BassMaid — coming soon.** Not applied in this release. When it
+   joins the chain it will run only when the low end measures genuinely
+   weak; a song whose low end needs reduction never gets a bass enhancer.
 5. **Finish** — linear gain to target loudness (−14 LUFS default),
    −1 dBTP true-peak ceiling enforced by re-measurement, metadata scrubbed
    to title and artist only. No oversampling, no lookahead limiter.
@@ -41,13 +43,14 @@ Requires Python 3, NumPy, and FFmpeg.
 On TizWildin's “Call It What You Want” (source −14.69 LUFS, 63.4% of
 energy below 250 Hz, 6.8% above 2 kHz) the engine independently chose a
 −1.29 dB low shelf at 65 Hz, +1.45 dB air at 10.5 kHz, SpaceMaid on,
-BassMaid off — the same decisions as the manual Maid master — and
+BassMaid not applied — the same decisions as the manual Maid master — and
 delivered **−14.24 LUFS at −1.05 dBTP**, metadata title/artist only,
 verified on the delivered file.
 
 ## Roadmap
 
-- Native plugin rendering (FreeEQ8/SpaceMaid/GlueMaid/BassMaid binaries)
+- BassMaid integration (coming soon), then native plugin rendering
+  (FreeEQ8/SpaceMaid/GlueMaid/BassMaid binaries)
   replacing the FFmpeg approximation stage, decision engine unchanged.
 - Reference-track matching: master toward a song you choose.
 - ARC Audio Bench citizenship: every decision threshold benchmarked.

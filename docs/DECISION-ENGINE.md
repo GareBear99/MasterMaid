@@ -11,5 +11,6 @@ Reference band shares (%) measured from released TizWildin masters:
   ±24 dB clamp, ~100 ms smoothing) in the native stage.
 - SpaceMaid on iff presence < 75% of reference; wet −24 dB under dry.
 - GlueMaid parallel 35% (20% when already loud); never full-mix.
-- BassMaid on iff low < 70% of reference.
+- BassMaid: coming soon, not applied in this release. Planned rule:
+  on iff low < 70% of reference.
 - Final linear gain to target; re-measure; trim until true peak ≤ −1 dBTP.

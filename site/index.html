@@ -19,19 +19,22 @@ a{color:#e8c766} footer{text-align:center;color:#8a7f63;padding:32px}
 <header><h1>MASTERMAID</h1>
 <p class="sub">Auto-mastering built from the Maid Audio suite. Your song is
 measured first — loudness, true peak, and spectral balance — then FreeEQ8,
-SpaceMaid, GlueMaid, and BassMaid are applied only where the measurements
-say they are needed. Nothing is forced. Nothing is guessed.</p></header>
+SpaceMaid, and GlueMaid are applied only where the measurements
+say they are needed. BassMaid integration is coming soon and is not
+applied yet. Nothing is forced. Nothing is guessed.</p></header>
 <main>
 <div class="chain">
 <div class="stage"><b>FreeEQ8</b>Spectral rebalance with Adaptive Q and Auto Gain</div>
 <div class="stage"><b>SpaceMaid</b>Parallel cohesion, only when the mix measures dry</div>
 <div class="stage"><b>GlueMaid</b>Parallel Smart Glue + CRUSH density, never squash</div>
-<div class="stage"><b>BassMaid</b>Only when the low end measures weak</div>
+<div class="stage"><b>BassMaid</b>Coming soon — not applied yet</div>
 </div>
 <div class="card"><h2>Master a song in your browser</h2>
 <p>Your file never leaves your machine. Analysis and rendering run locally
-with the Web Audio API; the download is a 16-bit WAV master at −14 LUFS
-target with a −1 dBTP ceiling.</p>
+with the Web Audio API; the download is a 16-bit WAV master. The browser
+render approximates the native Maid chain (Web Audio biquads, compressor,
+and convolver) with an RMS-based loudness target near −14 LUFS and a
+peak ceiling; the CLI enforces true LUFS and −1 dBTP by re-measurement.</p>
 <input type="file" id="file" accept="audio/*"><br><br>
 <button id="go" disabled>Analyse &amp; Master</button>
 <pre id="log">Choose a song to begin.</pre>
@@ -46,10 +49,11 @@ does, <code>Q_eff = Q × (1 + |gain| × 0.12)</code>, and Auto Gain recovers
 the RMS the EQ removed. SpaceMaid enters only as a ducked wet layer
 24 dB below the dry signal when the mix measures dry. GlueMaid runs in
 parallel at 35% mix because full-mix CRUSH measurably flattens vocals.
-BassMaid stays out unless the low end is genuinely weak. Final gain is
+BassMaid integration is coming soon and is not applied in this release;
+when it joins, it will stay out unless the low end is genuinely weak. Final gain is
 linear to target loudness — no lookahead limiter, no oversampling.</p>
 <p>Proven on “Call It What You Want”: the engine independently chose a
-−1.29 dB low shelf, +1.45 dB air, SpaceMaid on, BassMaid off — the same
+−1.29 dB low shelf, +1.45 dB air, SpaceMaid on, BassMaid not applied — the same
 decisions as the manual Maid master — and delivered −14.24 LUFS at
 −1.05 dBTP with metadata scrubbed to title and artist only.</p></div>
 <div class="card"><h2>The suite</h2>
@@ -93,13 +97,13 @@ document.getElementById('go').onclick=async()=>{
   const a=analyse(buf), low=a.shares[0]+a.shares[1], pres=a.shares[5]+a.shares[6];
   const shelf=Math.max(-3,Math.min(2,(52.6-low)*0.12));
   const air=Math.max(-1,Math.min(2,(16.4-pres)*0.15));
-  const space=pres<16.4*0.75, bass=low<52.6*0.7;
+  const space=pres<16.4*0.75; // BassMaid coming soon: not applied
   log('Measured: below 250 Hz '+low.toFixed(1)+'%, above 2 kHz '+pres.toFixed(1)+
       '%, RMS '+a.rmsDb.toFixed(1)+' dBFS, peak '+a.peakDb.toFixed(1)+' dBFS\n'+
       'Decision: FreeEQ8 low shelf '+shelf.toFixed(2)+' dB @65 Hz (Adaptive Q '+
       (0.7*(1+Math.abs(shelf)*0.12)).toFixed(3)+'), air '+air.toFixed(2)+
       ' dB @10.5 kHz, Auto Gain on; SpaceMaid '+(space?'parallel −24 dB':'off')+
-      '; GlueMaid parallel 35%; BassMaid '+(bass?'on':'off')+'.\nRendering …');
+      '; GlueMaid parallel 35%; BassMaid coming soon (not applied).\nRendering …');
   const ctx=new OfflineAudioContext(2,buf.length,buf.sampleRate);
   const src=ctx.createBufferSource(); src.buffer=buf;
   const hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=24;
