@@ -36,7 +36,21 @@ python3 mastermaid.py song.wav -o master.wav --title "Song" --artist "You"
 python3 mastermaid.py song.wav --analyse-only   # decision report only
 ```
 
-Requires Python 3, NumPy, and FFmpeg.
+Requires Python 3, NumPy, and FFmpeg (SciPy optional; its pocketfft
+roughly halves analysis time when present).
+
+## Transport: SPSC + triple buffer
+
+Analysis never blocks the page. Three frame slots rotate between the
+page and an analysis worker by zero-copy transfer (triple buffer), with
+bounded single-producer/single-consumer descriptor rings controlling
+slot flow on both sides; the analyser itself is preallocated and
+allocation-free per frame, using a packed real-input FFT. The same
+module ships SharedArrayBuffer atomic `SpscRing`/`TripleBuffer`
+primitives for cross-origin-isolated and native stages. Measured on a
+227 s song: original analysis 2.4–2.6 s frozen on the main thread, new
+pipeline ~0.7 s in a worker. Design, measurements, and tests:
+[docs/TRANSPORT.md](docs/TRANSPORT.md).
 
 ## Proof
 
